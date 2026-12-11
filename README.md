@@ -9,6 +9,8 @@ Tài liệu thiết kế: https://claude.ai/artifact/4PvQvZLjNQ8mLfDKzK51UY
 | Thư mục | Nội dung |
 | --- | --- |
 | `crates/ev-engine` | Engine VNI/Telex thuần Rust: đặt dấu, kiểm tra chính tả, khôi phục phím gốc. Không phụ thuộc Windows. |
+| `crates/ev-config` | Đọc/ghi file cấu hình (phím bật/tắt, danh sách ứng dụng gõ tiếng Việt/Anh). |
+| `crates/ev-typetest` | Công cụ gõ thử tự động vào một cửa sổ đang mở. |
 | `crates/ev-tsf` | DLL TSF: nhận phím, gọi `ev-engine`, ghi chữ bằng composition. |
 | `tools` | Script cài/gỡ bộ gõ. |
 
@@ -42,3 +44,10 @@ powershell -ExecutionPolicy Bypass -File tools\install.ps1 -SkipBuild
 
 Sau đó vào Settings > Time & language > Language & region > Tiếng Việt > Language options > Add a keyboard > EV-typing,
 rồi đổi bàn phím bằng Win+Space. Gỡ: `tools\uninstall.ps1` (cũng cần quyền Administrator).
+
+## Bật/tắt tiếng Việt theo từng ứng dụng
+
+Bấm **Alt+Z** trong ứng dụng đang dùng để chuyển tiếng Việt / tiếng Anh; một ô chữ nhỏ báo trạng thái mới.
+Lựa chọn được nhớ theo tên file exe trong `C:\ProgramData\EVtyping\config.toml`, kể cả sau khi khởi động lại.
+Ứng dụng chưa từng bấm Alt+Z thì theo `default` (mặc định `"english"`). Sửa tay file được, ví dụ đổi phím:
+`toggle_key = "Ctrl+Shift+F9"` (ứng dụng đang mở cần mở lại mới nhận phím mới).

@@ -1,0 +1,9 @@
+[package]
+name = "ev-config"
+description = "Doc/ghi file cau hinh EV-typing (config.toml)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

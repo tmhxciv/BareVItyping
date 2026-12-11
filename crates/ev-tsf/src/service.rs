@@ -1,7 +1,7 @@
 //! Text service: nhận phím từ TSF, hỏi engine, ghi từ đang gõ vào ô nhập liệu bằng composition.
 
 use crate::edit::EditSession;
-use crate::globals::ObjectToken;
+use crate::globals::{ObjectToken, GUID_TOGGLE_KEY};
 use crate::keys::{classify, Key};
 use ev_engine::{Config, Engine, KeyResult};
 use std::cell::{Cell, RefCell};
@@ -9,13 +9,18 @@ use std::mem::ManuallyDrop;
 use std::rc::Rc;
 use windows::core::{implement, IUnknown, IUnknownImpl, Interface, Ref, Result, BOOL, GUID};
 use windows::Win32::Foundation::{E_UNEXPECTED, LPARAM, WPARAM};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+    KEYEVENTF_EXTENDEDKEY, VIRTUAL_KEY,
+};
 use windows::Win32::UI::TextServices::{
     ITfComposition, ITfCompositionSink, ITfCompositionSink_Impl, ITfContext, ITfContextComposition,
     ITfDocumentMgr, ITfEditSession, ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr,
     ITfRange, ITfSource, ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl,
     ITfTextInputProcessor_Impl, ITfThreadMgr, ITfThreadMgrEventSink, ITfThreadMgrEventSink_Impl,
     TF_AE_NONE, TF_ANCHOR_END, TF_DEFAULT_SELECTION, TF_ES_ASYNCDONTCARE, TF_ES_READWRITE,
-    TF_ES_SYNC, TF_SELECTION, TF_SELECTIONSTYLE,
+    TF_ES_SYNC, TF_MOD_ALT, TF_MOD_CONTROL, TF_MOD_SHIFT, TF_PRESERVEDKEY, TF_SELECTION,
+    TF_SELECTIONSTYLE,
 };
 
 /// Việc cần làm với một phím.
@@ -26,8 +31,10 @@ enum Decision {
     Type(char),
     Backspace,
     Escape,
-    /// Kết thúc từ đang gõ rồi cho phím đi tiếp.
-    CommitAndPass,
+    /// Kết thúc từ đang gõ và ghi luôn ký tự của phím (dấu cách, dấu câu...) trong cùng một lần sửa.
+    CommitWith(char),
+    /// Kết thúc từ đang gõ rồi gửi lại phím (Enter, Tab, mũi tên, Ctrl+...) cho ứng dụng.
+    CommitAndResend,
 }
 
 type CompositionSlot = Rc<RefCell<Option<ITfComposition>>>;
@@ -45,6 +52,7 @@ pub struct TextService {
     thread_sink_cookie: Cell<u32>,
     engine: RefCell<Engine>,
     composition: CompositionSlot,
+    preserved: Cell<Option<TF_PRESERVEDKEY>>,
 }
 
 impl TextService {
@@ -56,10 +64,14 @@ impl TextService {
             thread_sink_cookie: Cell::new(u32::MAX),
             engine: RefCell::new(Engine::new(Config::default())),
             composition: Rc::new(RefCell::new(None)),
+            preserved: Cell::new(None),
         }
     }
 
     fn decide(&self, wparam: WPARAM, lparam: LPARAM) -> Decision {
+        if !crate::appconfig::enabled() {
+            return Decision::Ignore;
+        }
         let engine = self.engine.borrow();
         let composing = engine.is_composing();
         let scan = ((lparam.0 >> 16) & 0xff) as u32;
@@ -68,7 +80,8 @@ impl TextService {
             Key::Backspace if composing => Decision::Backspace,
             Key::Escape if composing => Decision::Escape,
             Key::Modifier => Decision::Ignore,
-            _ if composing => Decision::CommitAndPass,
+            Key::Char(c) | Key::Literal(c) if composing => Decision::CommitWith(c),
+            _ if composing => Decision::CommitAndResend,
             _ => Decision::Ignore,
         }
     }
@@ -96,6 +109,35 @@ impl TextService_Impl {
         Ok(())
     }
 
+    /// Kết thúc từ đang gõ dở (Win+Space đổi bộ gõ, đổi ô nhập liệu...): ghi nốt chữ rồi đóng composition.
+    fn commit_pending(&self) {
+        let composition = self.composition.borrow().clone();
+        if let Some(composition) = composition {
+            let text = self.engine.borrow_mut().commit();
+            let context = unsafe { composition.GetRange().and_then(|r| r.GetContext()) };
+            if let Ok(context) = context {
+                let _ = self.show(&context, text, true);
+            }
+        }
+        self.reset_state();
+    }
+
+    /// Đăng ký phím tắt bật/tắt với TSF: TSF chuyển phím này cho bộ gõ trước cả ứng dụng.
+    fn preserve_toggle_key(&self, keystrokes: &ITfKeystrokeMgr, tid: u32) {
+        let key = toggle_key();
+        let desc: Vec<u16> = "EV-typing: Tiếng Việt / English".encode_utf16().collect();
+        unsafe {
+            let _ = keystrokes.PreserveKey(tid, &GUID_TOGGLE_KEY, &key, &desc);
+        }
+        self.preserved.set(Some(key));
+    }
+
+    fn toggle(&self) {
+        self.commit_pending();
+        let on = crate::appconfig::toggle();
+        crate::osd::show(if on { "Tiếng Việt" } else { "English" });
+    }
+
     fn reset_state(&self) {
         if let Ok(mut engine) = self.engine.try_borrow_mut() {
             engine.reset();
@@ -103,6 +145,47 @@ impl TextService_Impl {
         if let Ok(mut slot) = self.composition.try_borrow_mut() {
             *slot = None;
         }
+    }
+}
+
+fn toggle_key() -> TF_PRESERVEDKEY {
+    let k = crate::appconfig::toggle_key();
+    let mut modifiers = 0;
+    if k.alt {
+        modifiers |= TF_MOD_ALT;
+    }
+    if k.ctrl {
+        modifiers |= TF_MOD_CONTROL;
+    }
+    if k.shift {
+        modifiers |= TF_MOD_SHIFT;
+    }
+    TF_PRESERVEDKEY {
+        uVKey: k.vk as u32,
+        uModifiers: modifiers,
+    }
+}
+
+/// Gửi lại phím đã bị bộ gõ giữ lại. Lúc này engine không còn từ đang gõ nên phím đi thẳng vào ứng dụng.
+fn resend_key(wparam: WPARAM, lparam: LPARAM) {
+    let mut flags = KEYBD_EVENT_FLAGS(0);
+    if (lparam.0 >> 24) & 1 == 1 {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    let input = INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(wparam.0 as u16),
+                wScan: ((lparam.0 >> 16) & 0xff) as u16,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    unsafe {
+        SendInput(&[input], std::mem::size_of::<INPUT>() as i32);
     }
 }
 
@@ -171,10 +254,12 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
         crate::guard(Err(E_UNEXPECTED.into()), || {
             let thread_mgr = ptim.ok()?.clone();
             self.client_id.set(tid);
+            crate::appconfig::refresh();
             unsafe {
                 let keystrokes: ITfKeystrokeMgr = thread_mgr.cast()?;
                 let key_sink: ITfKeyEventSink = self.to_interface();
                 keystrokes.AdviseKeyEventSink(tid, &key_sink, true)?;
+                self.preserve_toggle_key(&keystrokes, tid);
 
                 let source: ITfSource = thread_mgr.cast()?;
                 let thread_sink: IUnknown = self.to_interface::<ITfThreadMgrEventSink>().cast()?;
@@ -188,9 +273,13 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
 
     fn Deactivate(&self) -> Result<()> {
         crate::guard(Ok(()), || {
+            self.commit_pending();
             if let Some(thread_mgr) = self.thread_mgr.borrow_mut().take() {
                 unsafe {
                     if let Ok(keystrokes) = thread_mgr.cast::<ITfKeystrokeMgr>() {
+                        if let Some(key) = self.preserved.take() {
+                            let _ = keystrokes.UnpreserveKey(&GUID_TOGGLE_KEY, &key);
+                        }
                         let _ = keystrokes.UnadviseKeyEventSink(self.client_id.get());
                     }
                     let cookie = self.thread_sink_cookie.replace(u32::MAX);
@@ -201,6 +290,7 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
                     }
                 }
             }
+            crate::osd::close();
             self.reset_state();
             self.client_id.set(0);
             Ok(())
@@ -250,7 +340,12 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
                     Decision::Type(c) => engine.key(c),
                     Decision::Backspace => engine.backspace(),
                     Decision::Escape => engine.escape(),
-                    Decision::CommitAndPass => KeyResult::Commit(engine.commit()),
+                    Decision::CommitWith(c) => {
+                        let mut text = engine.commit();
+                        text.push(c);
+                        KeyResult::Commit(text)
+                    }
+                    Decision::CommitAndResend => KeyResult::Commit(engine.commit()),
                 }
             };
             match result {
@@ -261,8 +356,13 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
                     Ok(true.into())
                 }
                 KeyResult::Commit(text) => {
+                    // Luôn "ăn" phím rồi tự xử lý: Firefox, Excel, Zed bỏ mất phím nếu ta trả về
+                    // FALSE ở đây sau khi OnTestKeyDown đã nhận phím (composition chưa kịp đóng).
                     let _ = self.show(context, text, true);
-                    Ok(false.into())
+                    if decision == Decision::CommitAndResend {
+                        resend_key(wparam, lparam);
+                    }
+                    Ok(true.into())
                 }
                 KeyResult::Pass => Ok(false.into()),
             }
@@ -273,8 +373,15 @@ impl ITfKeyEventSink_Impl for TextService_Impl {
         Ok(false.into())
     }
 
-    fn OnPreservedKey(&self, _pic: Ref<'_, ITfContext>, _rguid: *const GUID) -> Result<BOOL> {
-        Ok(false.into())
+    fn OnPreservedKey(&self, _pic: Ref<'_, ITfContext>, rguid: *const GUID) -> Result<BOOL> {
+        let eaten = crate::guard(false, || {
+            if rguid.is_null() || unsafe { *rguid } != GUID_TOGGLE_KEY {
+                return false;
+            }
+            self.toggle();
+            true
+        });
+        Ok(eaten.into())
     }
 }
 
@@ -292,7 +399,10 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
         _focus: Ref<'_, ITfDocumentMgr>,
         _prev: Ref<'_, ITfDocumentMgr>,
     ) -> Result<()> {
-        crate::guard((), || self.reset_state());
+        crate::guard((), || {
+            self.commit_pending();
+            crate::appconfig::refresh();
+        });
         Ok(())
     }
 

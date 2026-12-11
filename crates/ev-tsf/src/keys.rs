@@ -3,7 +3,7 @@
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, GetKeyboardLayout, GetKeyboardState, ToUnicodeEx, VIRTUAL_KEY, VK_BACK,
     VK_CAPITAL, VK_CONTROL, VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU,
-    VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT,
+    VK_NUMPAD0, VK_NUMPAD9, VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT,
 };
 
 /// Phím được phân loại cho text service.
@@ -14,6 +14,8 @@ pub enum Key {
     Escape,
     /// Bấm riêng Shift, Ctrl, Alt, Caps Lock: không làm gì (Shift còn dùng để gõ chữ hoa giữa từ).
     Modifier,
+    /// Ký tự không bao giờ thuộc về từ đang gõ (chữ số bàn phím số).
+    Literal(char),
     /// Tổ hợp Ctrl/Alt/Win: không bao giờ là phím gõ chữ.
     Shortcut,
     /// Phím không sinh ký tự (mũi tên, Shift, F1...).
@@ -71,6 +73,10 @@ pub fn classify(vk: u16, scan: u32) -> Key {
     if n == 1 {
         if let Some(c) = char::from_u32(buf[0] as u32) {
             if !c.is_control() {
+                // Bàn phím số luôn ra số, không thành dấu VNI.
+                if (VK_NUMPAD0.0..=VK_NUMPAD9.0).contains(&vk.0) {
+                    return Key::Literal(c);
+                }
                 return Key::Char(c);
             }
         }

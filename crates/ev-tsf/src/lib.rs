@@ -4,10 +4,12 @@
 //! Chỉ biên dịch trên Windows.
 #![cfg(windows)]
 
+mod appconfig;
 mod edit;
 mod factory;
 mod globals;
 mod keys;
+mod osd;
 mod register;
 mod service;
 
