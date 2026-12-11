@@ -1,0 +1,71 @@
+# Moi dong: phim go <TAB> ket qua mong doi. "<" la Backspace, "~" la Esc.
+# Cau hinh: VNI, dau kieu moi, co kiem tra chinh ta.
+tie6ng1	tiếng
+tieng61	tiếng
+tieng16	tiếng
+Vie65t Nam	Việt Nam
+VIE65T NAM	VIỆT NAM
+hoa2	hoà
+hoa2n	hoàn
+hoe2	hoè
+thuy3	thuỷ
+khoe3	khoẻ
+tuo7ng2	tường
+tuong72	tường
+tu7o7ng2	tường
+d9i	đi
+D9a6u2	Đầu
+ngu7o7i2	người
+nguoi72	người
+ruo7u5	rượu
+huou7	hươu
+toa1n	toán
+to1an	toán
+ba8n1	bắn
+ca1c	các
+ca2c	ca2c
+gi2	gì
+gia2	già
+gie6ng1	giếng
+qua1	quá
+quy1	quý
+cua3	của
+mua1	múa
+khuya	khuya
+nguye6n4	nguyễn
+chuye6n5	chuyện
+ye6u1	yếu
+xin chao2	xin chào
+Windows	Windows
+mo65t hai ba	một hai ba
+a11	a1
+a66	a6
+a88	a8
+d99	d9
+ba11n	ba1n
+2024	2024
+v2	v2
+h264	h264
+abc1	abc1
+ma3	mả
+ma0	ma0
+ma30	ma
+ma63n	mẩn
+ma630n	mân
+ma6300	ma
+toa1n<	toá
+tie6ng1<<	tiế
+tie6ng1<<ng	tiếng
+tie6ng1<<<<<	
+xyz<	xy
+ma3~	ma3
+ma3~ ok	ma3 ok
+tie6ng1~2	tie6ng12
+u7a	ưa
+mu7a1	mứa
+cu7u2	cừu
+nu7o71c	nước
+tho7i2	thời
+bo6i2	bồi
+ga8p5	gặp
+nha6n5	nhận

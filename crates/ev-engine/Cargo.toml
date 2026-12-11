@@ -1,0 +1,12 @@
+[package]
+name = "ev-engine"
+description = "Engine bien doi phim VNI/Telex thanh tieng Viet, khong phu thuoc Windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"

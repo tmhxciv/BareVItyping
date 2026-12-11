@@ -1,0 +1,22 @@
+# Cau hinh: Telex, dau kieu moi, co kiem tra chinh ta.
+tieengs	tiếng
+tiengse	tiếng
+hoaf	hoà
+thuyr	thuỷ
+dduwowngf	đường
+truwowngf	trường
+nguowif	người
+ruwowuj	rượu
+Vieejt Nam	Việt Nam
+aaa	aa
+ass	as
+aww	aw
+ddd	dd
+w	ư
+tuaanf	tuần
+case	case
+windows	windows
+user	user
+xin chaof	xin chào
+banj	bạn
+khoong	không
