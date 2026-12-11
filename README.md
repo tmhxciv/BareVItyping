@@ -9,7 +9,8 @@ Tài liệu thiết kế: https://claude.ai/artifact/4PvQvZLjNQ8mLfDKzK51UY
 | Thư mục | Nội dung |
 | --- | --- |
 | `crates/ev-engine` | Engine VNI/Telex thuần Rust: đặt dấu, kiểm tra chính tả, khôi phục phím gốc. Không phụ thuộc Windows. |
-| `crates/ev-tsf` | (giai đoạn 2) DLL TSF dùng `ev-engine`. |
+| `crates/ev-tsf` | DLL TSF: nhận phím, gọi `ev-engine`, ghi chữ bằng composition. |
+| `tools` | Script cài/gỡ bộ gõ. |
 
 ## Lệnh hay dùng
 
@@ -30,3 +31,14 @@ Trong đó `<` là Backspace, `~` là Esc. Thêm ca mới chỉ cần thêm dòn
 - `0` (VNI) / `z` (Telex): xóa dấu thanh, bấm lần nữa xóa dấu phụ.
 - Kiểm tra chính tả: từ không phải tiếng Việt trả về đúng phím đã gõ (`h264`, `v2`, `case`, `windows`).
 - Backspace xóa đúng một ký tự hiển thị, dấu thanh không nhảy chỗ. Esc trả từ đang gõ về phím gốc.
+
+## Cài bộ gõ (giai đoạn 2 trở đi)
+
+```powershell
+cargo build --release -p ev-tsf
+# PowerShell quyền Administrator:
+powershell -ExecutionPolicy Bypass -File tools\install.ps1 -SkipBuild
+```
+
+Sau đó vào Settings > Time & language > Language & region > Tiếng Việt > Language options > Add a keyboard > EV-typing,
+rồi đổi bàn phím bằng Win+Space. Gỡ: `tools\uninstall.ps1` (cũng cần quyền Administrator).
