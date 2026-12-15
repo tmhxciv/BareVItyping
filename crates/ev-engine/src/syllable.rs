@@ -98,6 +98,9 @@ pub struct Parsed {
     pub prefix_ok: bool,
     /// Là một âm tiết tiếng Việt đúng hoàn chỉnh (dùng khi kết thúc từ).
     pub complete_ok: bool,
+    /// Like `prefix_ok`, but the vowels must already carry the right marks (used to pick where a
+    /// mark goes).
+    pub marks_ok: bool,
 }
 
 fn strip(s: &str) -> String {
@@ -138,6 +141,7 @@ pub fn parse(letters: &[Letter], tone: Tone) -> Parsed {
         has_final,
         prefix_ok: false,
         complete_ok: false,
+        marks_ok: false,
     };
     if !all_letters {
         return out;
@@ -175,7 +179,11 @@ pub fn parse(letters: &[Letter], tone: Tone) -> Parsed {
     let stop_final = matches!(fin.as_str(), "c" | "ch" | "p" | "t");
     let tone_ok = !stop_final || matches!(tone, Tone::None | Tone::Sac | Tone::Nang);
 
+    let marked = NUCLEI
+        .iter()
+        .any(|&(v, _, closed)| v == nucleus && (!has_final || closed));
     out.prefix_ok = initial_prefix && loose;
+    out.marks_ok = initial_prefix && marked;
     out.complete_ok = initial_exact && exact && tone_ok;
     out
 }

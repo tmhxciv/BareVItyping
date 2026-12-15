@@ -1,26 +1,29 @@
 //! Text service: nhận phím từ TSF, hỏi engine, ghi từ đang gõ vào ô nhập liệu bằng composition.
 
 use crate::edit::EditSession;
-use crate::globals::{ObjectToken, GUID_TOGGLE_KEY};
+use crate::globals::{method_for_profile, ObjectToken, CLSID_TEXT_SERVICE, GUID_TOGGLE_KEY};
 use crate::keys::{classify, Key};
-use ev_engine::{Config, Engine, KeyResult};
+use ev_engine::{Config, Engine, InputMethod, KeyResult};
 use std::cell::{Cell, RefCell};
 use std::mem::ManuallyDrop;
 use std::rc::Rc;
 use windows::core::{implement, IUnknown, IUnknownImpl, Interface, Ref, Result, BOOL, GUID};
 use windows::Win32::Foundation::{E_UNEXPECTED, LPARAM, WPARAM};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
     KEYEVENTF_EXTENDEDKEY, VIRTUAL_KEY,
 };
 use windows::Win32::UI::TextServices::{
-    ITfComposition, ITfCompositionSink, ITfCompositionSink_Impl, ITfContext, ITfContextComposition,
-    ITfDocumentMgr, ITfEditSession, ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr,
-    ITfRange, ITfSource, ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl,
-    ITfTextInputProcessor_Impl, ITfThreadMgr, ITfThreadMgrEventSink, ITfThreadMgrEventSink_Impl,
+    CLSID_TF_InputProcessorProfiles, ITfActiveLanguageProfileNotifySink,
+    ITfActiveLanguageProfileNotifySink_Impl, ITfComposition, ITfCompositionSink,
+    ITfCompositionSink_Impl, ITfContext, ITfContextComposition, ITfDocumentMgr, ITfEditSession,
+    ITfInputProcessorProfileMgr, ITfKeyEventSink, ITfKeyEventSink_Impl, ITfKeystrokeMgr, ITfRange,
+    ITfSource, ITfTextInputProcessorEx, ITfTextInputProcessorEx_Impl, ITfTextInputProcessor_Impl,
+    ITfThreadMgr, ITfThreadMgrEventSink, ITfThreadMgrEventSink_Impl, GUID_TFCAT_TIP_KEYBOARD,
     TF_AE_NONE, TF_ANCHOR_END, TF_DEFAULT_SELECTION, TF_ES_ASYNCDONTCARE, TF_ES_READWRITE,
-    TF_ES_SYNC, TF_MOD_ALT, TF_MOD_CONTROL, TF_MOD_SHIFT, TF_PRESERVEDKEY, TF_SELECTION,
-    TF_SELECTIONSTYLE,
+    TF_ES_SYNC, TF_INPUTPROCESSORPROFILE, TF_MOD_ALT, TF_MOD_CONTROL, TF_MOD_SHIFT,
+    TF_PRESERVEDKEY, TF_SELECTION, TF_SELECTIONSTYLE,
 };
 
 /// Việc cần làm với một phím.
@@ -43,6 +46,7 @@ type CompositionSlot = Rc<RefCell<Option<ITfComposition>>>;
     ITfTextInputProcessorEx,
     ITfKeyEventSink,
     ITfThreadMgrEventSink,
+    ITfActiveLanguageProfileNotifySink,
     ITfCompositionSink
 )]
 pub struct TextService {
@@ -50,6 +54,7 @@ pub struct TextService {
     thread_mgr: RefCell<Option<ITfThreadMgr>>,
     client_id: Cell<u32>,
     thread_sink_cookie: Cell<u32>,
+    profile_sink_cookie: Cell<u32>,
     engine: RefCell<Engine>,
     composition: CompositionSlot,
     preserved: Cell<Option<TF_PRESERVEDKEY>>,
@@ -62,6 +67,7 @@ impl TextService {
             thread_mgr: RefCell::new(None),
             client_id: Cell::new(0),
             thread_sink_cookie: Cell::new(u32::MAX),
+            profile_sink_cookie: Cell::new(u32::MAX),
             engine: RefCell::new(Engine::new(Config::default())),
             composition: Rc::new(RefCell::new(None)),
             preserved: Cell::new(None),
@@ -135,7 +141,50 @@ impl TextService_Impl {
     fn toggle(&self) {
         self.commit_pending();
         let on = crate::appconfig::toggle();
-        crate::osd::show(if on { "Tiếng Việt" } else { "English" });
+        let text = match (on, self.engine.borrow().config().method) {
+            (false, _) => "English",
+            (true, InputMethod::Vni) => "Tiếng Việt (VNI)",
+            (true, InputMethod::Telex) => "Tiếng Việt (Telex)",
+        };
+        crate::osd::show(text);
+    }
+
+    /// Switch the engine to `method` (one of our keyboard profiles was chosen). The word being
+    /// typed is committed first, since changing the config resets the engine.
+    fn set_method(&self, method: InputMethod) {
+        if self.engine.borrow().config().method == method {
+            return;
+        }
+        self.commit_pending();
+        let mut engine = self.engine.borrow_mut();
+        let cfg = Config {
+            method,
+            ..engine.config()
+        };
+        engine.set_config(cfg);
+    }
+
+    /// Read which of our profiles is active (VNI or Telex) and use its input method.
+    fn sync_profile(&self) {
+        let profile = unsafe {
+            CoCreateInstance::<_, ITfInputProcessorProfileMgr>(
+                &CLSID_TF_InputProcessorProfiles,
+                None,
+                CLSCTX_INPROC_SERVER,
+            )
+            .and_then(|mgr| {
+                let mut p = TF_INPUTPROCESSORPROFILE::default();
+                mgr.GetActiveProfile(&GUID_TFCAT_TIP_KEYBOARD, &mut p)
+                    .map(|_| p)
+            })
+        };
+        if let Ok(p) = profile {
+            if p.clsid == CLSID_TEXT_SERVICE {
+                if let Some(method) = method_for_profile(&p.guidProfile) {
+                    self.set_method(method);
+                }
+            }
+        }
     }
 
     fn reset_state(&self) {
@@ -265,8 +314,20 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
                 let thread_sink: IUnknown = self.to_interface::<ITfThreadMgrEventSink>().cast()?;
                 let cookie = source.AdviseSink(&ITfThreadMgrEventSink::IID, &thread_sink)?;
                 self.thread_sink_cookie.set(cookie);
+
+                // Switching between our two profiles (VNI <-> Telex) does not deactivate the
+                // text service, so listen for profile changes.
+                let profile_sink: IUnknown = self
+                    .to_interface::<ITfActiveLanguageProfileNotifySink>()
+                    .cast()?;
+                if let Ok(cookie) =
+                    source.AdviseSink(&ITfActiveLanguageProfileNotifySink::IID, &profile_sink)
+                {
+                    self.profile_sink_cookie.set(cookie);
+                }
             }
             *self.thread_mgr.borrow_mut() = Some(thread_mgr);
+            self.sync_profile();
             Ok(())
         })
     }
@@ -282,10 +343,12 @@ impl ITfTextInputProcessor_Impl for TextService_Impl {
                         }
                         let _ = keystrokes.UnadviseKeyEventSink(self.client_id.get());
                     }
-                    let cookie = self.thread_sink_cookie.replace(u32::MAX);
-                    if cookie != u32::MAX {
-                        if let Ok(source) = thread_mgr.cast::<ITfSource>() {
-                            let _ = source.UnadviseSink(cookie);
+                    if let Ok(source) = thread_mgr.cast::<ITfSource>() {
+                        for cell in [&self.thread_sink_cookie, &self.profile_sink_cookie] {
+                            let cookie = cell.replace(u32::MAX);
+                            if cookie != u32::MAX {
+                                let _ = source.UnadviseSink(cookie);
+                            }
                         }
                     }
                 }
@@ -402,6 +465,8 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
         crate::guard((), || {
             self.commit_pending();
             crate::appconfig::refresh();
+            // Fallback in case an app did not deliver OnActivated for a profile switch.
+            self.sync_profile();
         });
         Ok(())
     }
@@ -411,6 +476,23 @@ impl ITfThreadMgrEventSink_Impl for TextService_Impl {
     }
 
     fn OnPopContext(&self, _pic: Ref<'_, ITfContext>) -> Result<()> {
+        Ok(())
+    }
+}
+
+impl ITfActiveLanguageProfileNotifySink_Impl for TextService_Impl {
+    fn OnActivated(&self, clsid: *const GUID, profile: *const GUID, activated: BOOL) -> Result<()> {
+        crate::guard((), || {
+            if clsid.is_null() || profile.is_null() || !activated.as_bool() {
+                return;
+            }
+            let (clsid, profile) = unsafe { (*clsid, *profile) };
+            if clsid == CLSID_TEXT_SERVICE {
+                if let Some(method) = method_for_profile(&profile) {
+                    self.set_method(method);
+                }
+            }
+        });
         Ok(())
     }
 }

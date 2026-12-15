@@ -87,6 +87,8 @@ pub struct Engine {
     edited: bool,
     /// Sau Backspace, giữ dấu thanh ở chữ cũ cho tới khi gõ phím tiếp theo.
     tone_pin: Option<usize>,
+    /// Telex: index of the "ư" that a standalone `w` produced (typing `w` again restores the `w`).
+    w_letter: Option<usize>,
 }
 
 impl Engine {
@@ -99,6 +101,7 @@ impl Engine {
             locked: false,
             edited: false,
             tone_pin: None,
+            w_letter: None,
         }
     }
 
@@ -152,10 +155,17 @@ impl Engine {
                 self.apply(c);
             }
         } else {
+            // Edit what is shown: a word-final "ươ" shown as "uơ" becomes "uơ".
+            if self.tone != Tone::None {
+                self.letters = self.effective_letters(false);
+            }
             let pos = self
                 .tone_pin
                 .or_else(|| tone_position(&self.letters, &self.parsed(), self.cfg.tone_style));
             self.letters.pop();
+            if self.w_letter == Some(self.letters.len()) {
+                self.w_letter = None;
+            }
             self.tone_pin = pos.filter(|&i| self.letters.get(i).is_some_and(|l| is_vowel(l.base)));
             // Xóa đúng chữ mang dấu thanh thì dấu thanh mất theo; hết nguyên âm cũng vậy.
             if pos == Some(self.letters.len()) || !self.letters.iter().any(|l| is_vowel(l.base)) {
@@ -192,12 +202,13 @@ impl Engine {
 
     /// Kết thúc từ (dấu cách, click chuột, đổi ô nhập liệu...): trả về chuỗi cần giữ lại.
     pub fn commit(&mut self) -> String {
-        let text =
-            if self.cfg.spell_check && !self.locked && !self.edited && !self.parsed().complete_ok {
-                self.raw.clone()
-            } else {
-                self.composed()
-            };
+        let letters = self.effective_letters(true);
+        let complete = parse(&letters, self.tone).complete_ok;
+        let text = if self.cfg.spell_check && !self.locked && !self.edited && !complete {
+            self.raw.clone()
+        } else {
+            self.compose_letters(&letters)
+        };
         self.reset();
         text
     }
@@ -209,6 +220,7 @@ impl Engine {
         self.locked = false;
         self.edited = false;
         self.tone_pin = None;
+        self.w_letter = None;
     }
 
     /// Nội dung vùng composition hiện tại.
@@ -233,10 +245,33 @@ impl Engine {
     }
 
     fn composed(&self) -> String {
+        self.compose_letters(&self.effective_letters(false))
+    }
+
+    /// Letters as they should be shown: a word-final "ươ" with no final consonant is only a valid
+    /// syllable as "uơ" (thuở, huơ), so it is written that way once a tone is set or the word ends.
+    fn effective_letters(&self, committing: bool) -> Vec<Letter> {
+        let mut letters = self.letters.clone();
+        let n = letters.len();
+        if self.locked || n < 2 || !(committing || self.tone != Tone::None) {
+            return letters;
+        }
+        let (u, o) = (letters[n - 2], letters[n - 1]);
+        if u.base == 'u' && u.mark == Mark::Horn && o.base == 'o' && o.mark == Mark::Horn {
+            let mut alt = letters.clone();
+            alt[n - 2].mark = Mark::None;
+            if !parse(&letters, self.tone).complete_ok && parse(&alt, self.tone).complete_ok {
+                letters = alt;
+            }
+        }
+        letters
+    }
+
+    fn compose_letters(&self, letters: &[Letter]) -> String {
         let pos = self
             .tone_pin
-            .or_else(|| tone_position(&self.letters, &self.parsed(), self.cfg.tone_style));
-        self.letters
+            .or_else(|| tone_position(letters, &parse(letters, self.tone), self.cfg.tone_style));
+        letters
             .iter()
             .enumerate()
             .map(|(i, l)| {
@@ -285,7 +320,9 @@ impl Engine {
         self.raw.push(ch);
         let k = ch.to_ascii_lowercase();
         let upper = ch.is_uppercase();
-        if self.locked {
+        // Locked, or already not Vietnamese (spell check shows the raw keys): type the key as is,
+        // so that e.g. "class" stays "class" instead of "ss" undoing a tone.
+        if self.locked || self.showing_raw() {
             self.push(k, upper);
             return;
         }
@@ -330,6 +367,25 @@ impl Engine {
             }
             Action::Horn => self.horn(k, upper),
         }
+        self.auto_horn_uo();
+    }
+
+    /// "ưo" followed by more of the word (or a tone) can only be "ươ": người, tường.
+    fn auto_horn_uo(&mut self) {
+        if self.locked {
+            return;
+        }
+        let ls = &self.letters;
+        let found = (0..ls.len().saturating_sub(1)).find(|&i| {
+            ls[i].base == 'u'
+                && ls[i].mark == Mark::Horn
+                && ls[i + 1].base == 'o'
+                && ls[i + 1].mark == Mark::None
+                && (i + 2 < ls.len() || self.tone != Tone::None)
+        });
+        if let Some(i) = found {
+            self.letters[i + 1].mark = Mark::Horn;
+        }
     }
 
     fn horn(&mut self, k: char, upper: bool) {
@@ -343,32 +399,65 @@ impl Engine {
                 self.letters[i].mark = Mark::None;
                 self.letters[i + 1].mark = Mark::None;
                 self.undo(k, upper);
-            } else {
-                self.letters[i].mark = Mark::Horn;
-                self.letters[i + 1].mark = Mark::Horn;
+                return;
             }
-            return;
         }
         let telex = self.cfg.method == InputMethod::Telex;
-        let target = ls
-            .iter()
-            .rposition(|l| matches!(l.base, 'o' | 'u') || (telex && l.base == 'a'));
-        match target {
-            Some(i) => {
-                let mark = if ls[i].base == 'a' {
-                    Mark::Breve
-                } else {
-                    Mark::Horn
-                };
-                self.set_mark(Some(i), mark, k, upper);
+        let mark_for = |base: char| {
+            if base == 'a' {
+                Mark::Breve
+            } else {
+                Mark::Horn
             }
-            // Telex: "w" đứng riêng thành "ư".
-            None if telex => self.letters.push(Letter {
-                base: 'u',
-                mark: Mark::Horn,
-                upper,
-            }),
-            None => self.push(k, upper),
+        };
+        // Candidates in order of preference: the "uo" pair, then o/u (and a in Telex) from the
+        // last one backwards. The first that keeps the word Vietnamese wins (muaw -> mưa);
+        // one that already has the mark means "typed twice", i.e. undo.
+        let mut candidates: Vec<Vec<usize>> = Vec::new();
+        if let Some(i) = pair {
+            candidates.push(vec![i, i + 1]);
+        }
+        candidates.extend(
+            (0..ls.len())
+                .rev()
+                .filter(|&j| matches!(ls[j].base, 'o' | 'u') || (telex && ls[j].base == 'a'))
+                .map(|j| vec![j]),
+        );
+        let Some(default) = candidates.first().cloned() else {
+            if telex {
+                // Telex: "w" đứng riêng thành "ư".
+                self.w_letter = Some(self.letters.len());
+                self.letters.push(Letter {
+                    base: 'u',
+                    mark: Mark::Horn,
+                    upper,
+                });
+            } else {
+                self.push(k, upper);
+            }
+            return;
+        };
+        let chosen = candidates
+            .iter()
+            .find(|c| {
+                if c.len() == 1 && ls[c[0]].mark == mark_for(ls[c[0]].base) {
+                    return true;
+                }
+                let mut trial = ls.clone();
+                for &j in c.iter() {
+                    trial[j].mark = mark_for(trial[j].base);
+                }
+                parse(&trial, self.tone).marks_ok
+            })
+            .cloned()
+            .unwrap_or(default);
+        if chosen.len() == 2 {
+            self.letters[chosen[0]].mark = Mark::Horn;
+            self.letters[chosen[1]].mark = Mark::Horn;
+        } else {
+            let i = chosen[0];
+            let mark = mark_for(self.letters[i].base);
+            self.set_mark(Some(i), mark, k, upper);
         }
     }
 
@@ -377,7 +466,13 @@ impl Engine {
             None => self.push(k, upper),
             Some(i) if self.letters[i].mark == mark => {
                 self.letters[i].mark = Mark::None;
-                self.undo(k, upper);
+                if self.w_letter == Some(i) {
+                    // "ww": the "ư" came from a standalone `w`, so give the `w` back.
+                    self.letters[i].base = 'w';
+                    self.locked = true;
+                } else {
+                    self.undo(k, upper);
+                }
             }
             Some(i) => self.letters[i].mark = mark,
         }

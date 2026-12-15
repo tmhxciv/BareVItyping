@@ -137,6 +137,22 @@ fn composition_shows_progress() {
     assert!(!e.is_composing());
 }
 
+/// A word-final "ươ" is written "uơ" once it has a tone or is committed (thuở); treat the two
+/// spellings as equal when comparing display and commit.
+fn norm(s: &str) -> String {
+    let mut out: Vec<char> = s.chars().collect();
+    for i in 1..out.len() {
+        if "ơớờởỡợƠỚỜỞỠỢ".contains(out[i]) {
+            out[i - 1] = match out[i - 1] {
+                'u' => 'ư',
+                'U' => 'Ư',
+                c => c,
+            };
+        }
+    }
+    out.into_iter().collect()
+}
+
 fn arb_keys_len(
     alphabet: &'static str,
     len: std::ops::Range<usize>,
@@ -185,7 +201,7 @@ proptest! {
         let KeyResult::Composing(after) = e.backspace() else { panic!("backspace phải trả Composing") };
         let mut expected = before.clone();
         expected.pop();
-        prop_assert_eq!(after, expected, "phím {:?}", keys);
+        prop_assert_eq!(norm(&after), norm(&expected), "phím {:?}", keys);
     }
 
 }
@@ -202,6 +218,6 @@ proptest! {
         let raw = e.raw().to_string();
         let shown = e.display();
         let committed = e.commit();
-        prop_assert!(committed == raw || committed == shown, "commit {:?}, raw {:?}, shown {:?}", committed, raw, shown);
+        prop_assert!(committed == raw || norm(&committed) == norm(&shown), "commit {:?}, raw {:?}, shown {:?}", committed, raw, shown);
     }
 }

@@ -9,11 +9,18 @@ use std::io::{self, BufRead, Write};
 fn main() {
     let telex = std::env::args().any(|a| a.eq_ignore_ascii_case("telex"));
     let cfg = Config {
-        method: if telex { InputMethod::Telex } else { InputMethod::Vni },
+        method: if telex {
+            InputMethod::Telex
+        } else {
+            InputMethod::Vni
+        },
         ..Config::default()
     };
     let mut engine = Engine::new(cfg);
-    println!("Kiểu gõ: {:?}. Gõ một dòng rồi Enter, dòng trống để thoát.", cfg.method);
+    println!(
+        "Kiểu gõ: {:?}. Gõ một dòng rồi Enter, dòng trống để thoát.",
+        cfg.method
+    );
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         if line.is_empty() {

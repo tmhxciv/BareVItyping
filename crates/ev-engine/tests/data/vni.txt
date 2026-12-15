@@ -69,3 +69,8 @@ tho7i2	thời
 bo6i2	bồi
 ga8p5	gặp
 nha6n5	nhận
+# Fixed in task telex
+ngu7oi2	người
+mua7	mưa
+chua7	chưa
+thuo73	thuở

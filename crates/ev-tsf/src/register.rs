@@ -1,6 +1,6 @@
 //! Đăng ký / gỡ đăng ký: khóa COM InprocServer32, profile bàn phím tiếng Việt và các category TSF.
 
-use crate::globals::{instance, CLSID_TEXT_SERVICE, DISPLAY_NAME, GUID_PROFILE, LANGID_VIETNAMESE};
+use crate::globals::{instance, CLSID_TEXT_SERVICE, LANGID_VIETNAMESE, PROFILES};
 use windows::core::{Result, GUID, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, MAX_PATH};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
@@ -78,18 +78,20 @@ pub fn register() -> Result<()> {
         let profiles: ITfInputProcessorProfileMgr =
             CoCreateInstance(&CLSID_TF_InputProcessorProfiles, None, CLSCTX_INPROC_SERVER)?;
         let icon = dll_path();
-        profiles.RegisterProfile(
-            &CLSID_TEXT_SERVICE,
-            LANGID_VIETNAMESE,
-            &GUID_PROFILE,
-            &wide(DISPLAY_NAME),
-            &icon,
-            0,
-            HKL::default(),
-            0,
-            true,
-            0,
-        )?;
+        for (guid, name, _) in PROFILES {
+            profiles.RegisterProfile(
+                &CLSID_TEXT_SERVICE,
+                LANGID_VIETNAMESE,
+                &guid,
+                &wide(name),
+                &icon,
+                0,
+                HKL::default(),
+                0,
+                true,
+                0,
+            )?;
+        }
         let categories: ITfCategoryMgr =
             CoCreateInstance(&CLSID_TF_CategoryMgr, None, CLSCTX_INPROC_SERVER)?;
         for cat in CATEGORIES {
@@ -114,12 +116,10 @@ pub fn unregister() -> Result<()> {
             None,
             CLSCTX_INPROC_SERVER,
         ) {
-            let _ = profiles.UnregisterProfile(
-                &CLSID_TEXT_SERVICE,
-                LANGID_VIETNAMESE,
-                &GUID_PROFILE,
-                0,
-            );
+            for (guid, _, _) in PROFILES {
+                let _ =
+                    profiles.UnregisterProfile(&CLSID_TEXT_SERVICE, LANGID_VIETNAMESE, &guid, 0);
+            }
         }
         let err = RegDeleteTreeW(HKEY_LOCAL_MACHINE, &HSTRING::from(clsid_key()));
         if err != ERROR_SUCCESS && err != ERROR_FILE_NOT_FOUND {

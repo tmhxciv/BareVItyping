@@ -52,31 +52,31 @@ Nhánh: `task/telex` · Base commit: 3170f85 · Chế độ: A (BUILD Sonnet →
 - `README.md`: mục chọn kiểu gõ, bảng phím Telex ngắn.
 
 ## Các bước (mỗi bước test riêng rồi tick)
-1. [ ] Thêm các ca hỏng ở bảng trên vào `telex.txt`/`vni.txt` (dự kiến fail). Thêm cả ca Telex thường dùng để khóa
+1. [x] Thêm các ca hỏng ở bảng trên vào `telex.txt`/`vni.txt` (dự kiến fail). Thêm cả ca Telex thường dùng để khóa
    hành vi: `wf ừ`, `uw ư`, `ow ơ`, `quoocs quốc`, `giuwax giữa`, `gif gì`, `DDuwowngf Đường`, `VIEEJT NAM VIỆT NAM`,
    `nuwowcs nước`, `luaatj luật`, `thuongw thương`, `ddoongf đồng`, `khuyeen khuyên`, `nguyeenx nguyễn`, `cuar của`,
    `tuyeetj tuyệt`, `qusa quá`, `rawngf rằng`, `hoawcj hoặc`, `text text`, `next next`, `hello hello`,
    `google google`, `pass pas`, `tieengs< tiến`, `tieengs~ tieengs`. Test: `cargo test -p ev-engine --test typing`.
-2. [ ] Lỗi `class`: trong `apply`, nếu `showing_raw()` đúng trước khi nhận phím (từ đã không còn là tiếng Việt và
+2. [x] Lỗi `class`: trong `apply`, nếu `showing_raw()` đúng trước khi nhận phím (từ đã không còn là tiếng Việt và
    spell_check bật) thì chỉ `push` phím như chữ thường, không biến đổi, không `undo`. Spell_check tắt: giữ như cũ.
-3. [ ] Lỗi `ww`: trong `set_mark`/`horn`, khi hủy móc của chữ `ư` sinh ra từ `w` đứng riêng (Telex, chữ đó do `w` tạo),
+3. [x] Lỗi `ww`: trong `set_mark`/`horn`, khi hủy móc của chữ `ư` sinh ra từ `w` đứng riêng (Telex, chữ đó do `w` tạo),
    thay chữ đó bằng chữ `w` (giữ hoa/thường) và khóa từ, thay vì thêm `w` sau `u`. Cách gợi ý: khi hủy, nếu ký tự raw
    tương ứng là `w` thì đổi `base` về `w`. Ca: `ww w`, `www ww`, `Ww W`.
-4. [ ] `ưo` → `ươ`: cuối `apply`, nếu có cặp `u`(Horn) + `o`(None) liền nhau và sau `o` còn chữ (hoặc đã có dấu thanh)
+4. [x] `ưo` → `ươ`: cuối `apply`, nếu có cặp `u`(Horn) + `o`(None) liền nhau và sau `o` còn chữ (hoặc đã có dấu thanh)
    thì đặt `o` thành Horn. Không áp dụng với `qu`. Ca: `nguwoif người`, `ngu7oi2 người`, `tu7o7ng2 tường` vẫn đúng.
-5. [ ] `horn` chọn đích theo vần: thử lần lượt (a) cặp `uo`, (b) chữ o/u/(a nếu Telex) cuối cùng, (c) các chữ o/u/a
+5. [x] `horn` chọn đích theo vần: thử lần lượt (a) cặp `uo`, (b) chữ o/u/(a nếu Telex) cuối cùng, (c) các chữ o/u/a
    trước đó; lấy ứng viên đầu tiên mà `parse(...).prefix_ok`; không có ứng viên nào hợp lệ thì giữ như nay (chữ cuối).
    Ca: `muaw mưa`, `chuaw chưa`, `hoawcj hoặc`, `mua7 mưa`, `chua7 chưa`.
-6. [ ] `ươ` cuối từ → `uơ`: tách hàm `effective_letters()` dùng trong `composed()`/`commit()`: nếu từ kết thúc bằng
+6. [x] `ươ` cuối từ → `uơ`: tách hàm `effective_letters()` dùng trong `composed()`/`commit()`: nếu từ kết thúc bằng
    `ươ`, có dấu thanh hoặc đang commit, `parse` của bản `ươ` không `complete_ok` mà bản `uơ` thì `complete_ok`,
    thì dùng `uơ`. `backspace`/`canonical_raw` vẫn dựa trên `letters` gốc. Ca: `thuowr thuở`, `huow huơ`,
    `thuo73 thuở`, `thuowng thương`, `nguwowif người`.
    Sau bước 2-6: `cargo test -p ev-engine` (gồm proptest). Nếu ca cũ nào đổi kết quả thì dừng, ghi vào Status, hỏi.
-7. [ ] `ev-tsf` globals.rs + register.rs: hai profile như mục file. Test: `cargo build --release -p ev-tsf` (máy Đại Ca).
-8. [ ] `ev-tsf` service.rs: đọc profile lúc Activate, `ITfActiveLanguageProfileNotifySink`, OSD Alt+Z hiện kiểu gõ.
+7. [x] `ev-tsf` globals.rs + register.rs: hai profile như mục file. Test: `cargo build --release -p ev-tsf` (máy Đại Ca).
+8. [x] `ev-tsf` service.rs: đọc profile lúc Activate, `ITfActiveLanguageProfileNotifySink`, OSD Alt+Z hiện kiểu gõ.
    Test: build như trên; `cargo clippy -p ev-tsf`.
-9. [ ] `ev-typetest`: như mục file. Build: `cargo build -p ev-typetest`.
-10. [ ] README + `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test`.
+9. [x] `ev-typetest`: như mục file. Build: `cargo build -p ev-typetest`.
+10. [x] README + `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test`.
 11. [ ] Cài lên máy và gõ thử (Đại Ca làm, xem dưới). Ghi kết quả vào Status.
 
 ## Lệnh kiểm tra
@@ -113,7 +113,19 @@ Nhánh: `task/telex` · Base commit: 3170f85 · Chế độ: A (BUILD Sonnet →
   (thread-mgr) làm dự phòng. Ghi lại app nào gặp vào Status.
 - Đổi tên profile VNI có thể cần đăng xuất mới thấy; GUID giữ nguyên nên Đại Ca không phải add lại bộ VNI.
 
+## Ghi chú khi BUILD (2026-12-15)
+- Bước 5: chọn đích của `w`/`7` bằng cờ mới `Parsed::marks_ok` (vần phải khớp đúng dấu phụ trong `NUCLEI`),
+  vì `prefix_ok` bỏ dấu phụ nên `muă` vẫn "hợp lệ". Ứng viên đã có dấu đó thì là gõ lặp → hủy.
+- Bước 3: dùng trường `Engine::w_letter` (vị trí chữ `ư` do `w` đứng riêng tạo ra) thay vì dò raw.
+- Bước 6: `effective_letters()` cũng dùng trong `backspace` (khi có dấu thanh) để sửa đúng chữ đang hiện.
+  Hai proptest so sánh qua `norm()` coi `uơ`/`ươ` cuối từ là như nhau, vì lúc chưa có dấu thanh màn hình
+  hiện `thươ` còn commit ra `thuơ` (đúng như kế hoạch).
+- Bước 9: `ev-typetest --telex` thử `as`, không có cờ thì thử `a1` (mỗi chế độ chỉ chấp nhận đúng bộ gõ của nó,
+  nên Win+Space tự chuyển tới đúng bộ). Thêm `DEFAULT_TELEX_CASES` (trước chưa có).
+- `cargo check/clippy --target x86_64-pc-windows-msvc` chạy được trong cloud (đã kiểm tra `ev-tsf`, `ev-typetest`).
+
 ## Status
-- Phase: PLAN cập nhật 2026-12-15 (hai bộ gõ VNI/Telex), chờ Đại Ca duyệt. Bước hiện tại: chưa bắt đầu BUILD.
-- Lần kiểm tra cuối: `cargo test -p ev-engine` pass ở base (cloud, 2026-12-15).
-- Bước tiếp theo: BUILD bước 1.
+- Phase: BUILD. Bước 1-10 xong trong cloud; đang chép sang máy và chạy lại trên Windows.
+- Lần kiểm tra cuối (cloud): `cargo test` pass, `cargo fmt --all -- --check` sạch, clippy `-D warnings` sạch
+  (Linux cho engine/config, target windows-msvc cho ev-tsf/ev-typetest).
+- Bước tiếp theo: trên máy Đại Ca chạy `cargo test`, `cargo build --release -p ev-tsf`, commit; rồi bước 11 (Đại Ca cài và gõ thử).
