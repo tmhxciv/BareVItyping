@@ -141,14 +141,14 @@ fn composition_shows_progress() {
 /// spellings as equal when comparing display and commit.
 fn norm(s: &str) -> String {
     let mut out: Vec<char> = s.chars().collect();
-    for i in 1..out.len() {
-        if "ơớờởỡợƠỚỜỞỠỢ".contains(out[i]) {
-            out[i - 1] = match out[i - 1] {
-                'u' => 'ư',
-                'U' => 'Ư',
-                c => c,
-            };
-        }
+    let n = out.len();
+    // Only the last letter: "uơ" inside a word (thuờng) is a real bug, not a spelling choice.
+    if n >= 2 && "ơớờởỡợƠỚỜỞỠỢ".contains(out[n - 1]) {
+        out[n - 2] = match out[n - 2] {
+            'u' => 'ư',
+            'U' => 'Ư',
+            c => c,
+        };
     }
     out.into_iter().collect()
 }

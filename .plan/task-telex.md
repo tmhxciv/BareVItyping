@@ -125,7 +125,6 @@ Nhánh: `task/telex` · Base commit: 3170f85 · Chế độ: A (BUILD Sonnet →
 - `cargo check/clippy --target x86_64-pc-windows-msvc` chạy được trong cloud (đã kiểm tra `ev-tsf`, `ev-typetest`).
 
 ## Status
-- Phase: BUILD. Bước 1-10 xong trong cloud; đang chép sang máy và chạy lại trên Windows.
-- Lần kiểm tra cuối (cloud): `cargo test` pass, `cargo fmt --all -- --check` sạch, clippy `-D warnings` sạch
-  (Linux cho engine/config, target windows-msvc cho ev-tsf/ev-typetest).
-- Bước tiếp theo: trên máy Đại Ca chạy `cargo test`, `cargo build --release -p ev-tsf`, commit; rồi bước 11 (Đại Ca cài và gõ thử).
+- Phase: REVIEW r1 xong, verdict PASS ([review-telex-r1.md](review-telex-r1.md)); sửa nhỏ `norm()` trong test.
+- Lần kiểm tra cuối: `cargo test` (proptest 20000 ca), fmt, clippy `-D warnings` sạch; build release trên máy Đại Ca.
+- Bước tiếp theo: bước 11 (Đại Ca cài và gõ thử), rồi merge `task/telex` vào `main` khi Đại Ca đồng ý.

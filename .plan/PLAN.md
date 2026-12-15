@@ -33,7 +33,7 @@
 - Giai đoạn 1: engine VNI + test (xong, 337a38c)
 - Giai đoạn 2: DLL TSF (xong, fe3d41e)
 - Giai đoạn 3: per-app Alt+Z, sửa Firefox/Excel/Zed, ev-typetest (xong, 3170f85)
-- Task telex: thêm Telex và chọn VNI/Telex (đang lập kế hoạch) → [task-telex.md](task-telex.md)
+- Task telex: thêm Telex và chọn VNI/Telex (xong, review PASS r1; còn Đại Ca cài và gõ thử) → [task-telex.md](task-telex.md)
 
 ## Câu hỏi còn mở
 - (không)
