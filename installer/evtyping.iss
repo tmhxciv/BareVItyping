@@ -28,7 +28,7 @@ CloseApplications=no
 RestartApplications=no
 UninstallDisplayName=EV-typing
 OutputDir=..\dist
-OutputBaseFilename=EVtyping-Setup-{#AppVersion}
+OutputBaseFilename=BareVItyping-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -44,6 +44,8 @@ Name: "kbtelex"; Description: "EV-typing Telex"; GroupDescription: "Add keyboard
 [Files]
 Source: "..\target\release\ev_tsf.dll"; DestDir: "{app}\{#DllDir}"; Flags: ignoreversion uninsrestartdelete; AfterInstall: RegisterTextService
 Source: "keyboard.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; Inno Setup cannot rename unins000.exe; this launcher starts it under a readable name.
+Source: "..\target\release\uninstall-BareVItyping.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Code]
 const

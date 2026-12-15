@@ -19,7 +19,7 @@ Notepad và các ứng dụng Store mà không cần chạy ngầm chương trì
 
 ## Cài đặt
 
-1. Chạy `EVtyping-Setup-<phiên bản>.exe`. Nếu Windows SmartScreen hiện cảnh báo, bấm **More info** > **Run anyway**
+1. Chạy `BareVItyping-Setup-<phiên bản>.exe`. Nếu Windows SmartScreen hiện cảnh báo, bấm **More info** > **Run anyway**
    (bộ cài chưa được ký số).
 2. Bấm **Yes** ở hộp thoại quyền Administrator.
 3. Ở trang **Select Additional Tasks**, chọn bàn phím muốn thêm vào Windows (mặc định: EV-typing VNI).
@@ -82,9 +82,22 @@ english_apps = ["code.exe"]
 
 ## Gỡ cài đặt
 
-**Settings > Apps > Installed apps > EV-typing > Uninstall.** Bộ gỡ xoá bàn phím khỏi danh sách ngôn ngữ và
+**Settings > Apps > Installed apps > EV-typing > Uninstall**, hoặc chạy
+`C:\Program Files\EVtyping\uninstall-BareVItyping.exe`. Bộ gỡ xoá bàn phím khỏi danh sách ngôn ngữ và
 hỏi có xoá cài đặt Alt+Z không (mặc định giữ lại). File còn bị ứng dụng đang mở giữ sẽ được xoá ở lần
 khởi động lại tiếp theo.
+
+## Cài dự phòng bằng script
+
+Khi bộ cài không dùng được, có thể cài/gỡ trực tiếp từ mã nguồn bằng PowerShell **quyền Administrator**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install.ps1      # build rồi cài (thêm -SkipBuild nếu đã build)
+powershell -ExecutionPolicy Bypass -File tools\uninstall.ps1    # gỡ
+```
+
+Cách này không tạo mục trong Settings > Apps và không tự thêm bàn phím: thêm tay trong Settings như ở mục Cài đặt.
+Nếu máy đang có bản cài bằng bộ cài, `uninstall.ps1` sẽ gọi bộ gỡ của nó.
 
 ## Xử lý sự cố
 
@@ -101,7 +114,7 @@ Cần Rust (toolchain MSVC) và Inno Setup 6.7 trở lên (`winget install --id 
 ```powershell
 cargo test                                             # chạy toàn bộ test
 cargo run -p ev-engine --example thu -- telex          # gõ thử engine trong terminal (bỏ "-- telex" để thử VNI)
-powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1   # ra dist\EVtyping-Setup-<phiên bản>.exe
+powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1   # ra dist\BareVItyping-Setup-<phiên bản>.exe
 powershell -ExecutionPolicy Bypass -File tools\verify-install.ps1    # kiểm tra bản đã cài
 ```
 
@@ -111,7 +124,9 @@ powershell -ExecutionPolicy Bypass -File tools\verify-install.ps1    # kiểm tr
 | `crates/ev-config` | Đọc/ghi `config.toml`. |
 | `crates/ev-tsf` | DLL bàn phím TSF. |
 | `crates/ev-typetest` | Gõ thử tự động vào một cửa sổ đang mở. |
+| `crates/ev-uninstall` | `uninstall-BareVItyping.exe`, gọi bộ gỡ của Inno Setup. |
 | `installer` | Script bộ cài Inno Setup. |
+| `tools` | Script build bộ cài, kiểm tra cài đặt, cài/gỡ dự phòng. |
 
 ## Giấy phép
 

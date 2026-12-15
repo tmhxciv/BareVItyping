@@ -8,7 +8,7 @@
 - Cargo workspace: `ev-engine` (thuần Rust, VNI/Telex, kiểm tra chính tả), `ev-config` (đọc/ghi config.toml),
   `ev-tsf` (DLL COM TSF, composition qua edit session), `ev-typetest` (gõ thử tự động trong app thật).
 - Cấu hình: `C:\ProgramData\EVtyping\config.toml` (dùng chung cho app Store/sandbox).
-- Cài đặt: bộ cài Inno Setup 6.7+ (winget chỉ có 6.7.3) (`installer/evtyping.iss`) → `dist\EVtyping-Setup-<ver>.exe`; DLL mỗi bản một thư mục
+- Cài đặt: bộ cài Inno Setup 6.7+ (winget chỉ có 6.7.3) (`installer/evtyping.iss`) → `dist\BareVItyping-Setup-<ver>.exe` (+ `uninstall-BareVItyping.exe` gọi unins000.exe); DLL mỗi bản một thư mục
   `C:\Program Files\EVtyping\<ver>-<stamp>`; gỡ trong Settings > Apps. AppId `{6888E801-FC12-41E0-B50E-0EE5EA13FF25}`.
 - Tài liệu thiết kế: https://claude.ai/artifact/4PvQvZLjNQ8mLfDKzK51UY
 
@@ -30,7 +30,8 @@
 - 2026-12-11: Dấu kiểu mới (hoà, thuỷ) mặc định. Không gõ tắt.
 - 2026-12-11: Bật/tắt theo từng app bằng Alt+Z, nhớ trong config.toml; app chưa có trong danh sách mặc định tiếng Anh.
 - 2026-12-15: Thêm Telex dưới dạng bộ gõ thứ hai: "EV-typing VNI" và "EV-typing Telex" (hai TSF profile, một DLL); Đại Ca add bộ nào dùng bộ đó.
-- 2026-12-15: Bộ cài bằng Inno Setup (6.7.3 từ winget; đơn giản, nâng cấp không cần khởi động lại); bỏ install.ps1/uninstall.ps1. Version 1.0.0.
+- 2026-12-15: Bộ cài bằng Inno Setup (6.7.3 từ winget; đơn giản, nâng cấp không cần khởi động lại); giữ install.ps1/uninstall.ps1 làm cách cài dự phòng (Đại Ca yêu cầu). Version 1.0.0.
+- 2026-12-15: Tên file: `BareVItyping-Setup-<ver>.exe` và `uninstall-BareVItyping.exe` (Đại Ca). Tên app vẫn là EV-typing.
 - 2026-12-15: README viết như app phát hành, giữ tiếng Việt (Đại Ca yêu cầu).
 
 ## Giai đoạn / task

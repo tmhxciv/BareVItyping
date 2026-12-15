@@ -45,6 +45,7 @@ if ($ExpectRemoved) {
     $newest = $dlls | Sort-Object { $_.Directory.CreationTime } | Select-Object -Last 1
     Check 'Registered DLL is the newest build' ($newest -and $inproc -eq $newest.FullName)
     foreach ($p in $profiles) { Check "Keyboard profile $p registered" (Test-Path "$tipRoot\$p") }
+    Check 'uninstall-BareVItyping.exe present' (Test-Path (Join-Path $base 'uninstall-BareVItyping.exe'))
     Check 'Apps & features entry present' ($uninstall -and $uninstall.DisplayVersion)
     if ($uninstall) { Write-Host "INFO  Installed version: $($uninstall.DisplayVersion)" }
     Check 'Only one build folder left (others deleted or pending restart)' ($dlls.Count -eq 1)

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/ev-engine", "crates/ev-config", "crates/ev-tsf", "crates/ev-typetest"]
+members = ["crates/ev-engine", "crates/ev-config", "crates/ev-tsf", "crates/ev-typetest", "crates/ev-uninstall"]
 
 [workspace.package]
 version = "1.0.0"

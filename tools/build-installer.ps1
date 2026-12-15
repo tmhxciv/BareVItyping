@@ -1,4 +1,4 @@
-# Builds the EV-typing installer: dist\EVtyping-Setup-<version>.exe
+# Builds the EV-typing installer: dist\BareVItyping-Setup-<version>.exe
 #   powershell -ExecutionPolicy Bypass -File tools\build-installer.ps1 [-SkipBuild]
 # Needs Rust (MSVC) and Inno Setup 6.7 or later: winget install --id JRSoftware.InnoSetup -e
 # Does not need Administrator.
@@ -31,7 +31,7 @@ if (-not $iscc) {
 if (-not $SkipBuild) {
     Push-Location $root
     try {
-        cargo build --release -p ev-tsf
+        cargo build --release -p ev-tsf -p ev-uninstall
         if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
     } finally { Pop-Location }
 }
@@ -43,5 +43,5 @@ $stamp = Get-Date -Format 'yyyyMMddHHmmss'
 
 & $iscc "/DAppVersion=$version" "/DBuildStamp=$stamp" (Join-Path $root 'installer\evtyping.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-$out = Join-Path $root "dist\EVtyping-Setup-$version.exe"
+$out = Join-Path $root "dist\BareVItyping-Setup-$version.exe"
 Write-Host "Installer: $out"

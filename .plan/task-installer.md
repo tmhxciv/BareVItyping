@@ -166,4 +166,11 @@ máy thật, không chia nhóm song song được.
 
 ## Status
 - Đại Ca duyệt 2026-12-15, yêu cầu README giữ tiếng Việt và làm luôn trong thread PLAN.
-- Bước 1–6 đã viết (cloud); việc tiếp: bước 7–8 trên máy (cài Inno, build, kiểm thử).
+- Bước 7 xong: fmt/clippy/test qua; Inno Setup 6.7.3 (winget không có 7) ở %LOCALAPPDATA%\Programs\Inno Setup 6; ISCC 0 cảnh báo.
+  Linker cảnh báo LNK4104 (Dll* exports nên PRIVATE), có từ trước, không chặn.
+- T1 PASS: cài im lặng exit 0, gỡ 2 bản cũ (hẹn xoá khi khởi động lại), đăng ký 1.0.0-20261215225834. verify báo nhầm 2 FAIL ACL
+  (Has-Sid không dịch được ALL APPLICATION PACKAGES) → đã sửa đọc theo SID, cần chạy lại.
+- T2 chưa chạy được: máy đang khoá màn hình. Việc tiếp: Đại Ca mở khoá → chạy lại verify, T2–T6.
+- 2026-12-15 BUILD xong, commit 5dbb514: T1, T3, T6, cài lại đều PASS (T2 gõ: Đại Ca xác nhận). Đã sửa thêm: DllUnregisterServer xoá key CTF\TIP\{CLSID}.
+- Đại Ca yêu cầu thêm: giữ install.ps1/uninstall.ps1 làm dự phòng (uninstall.ps1 gọi unins000 nếu có); đổi tên file thành
+  BareVItyping-Setup-<ver>.exe và uninstall-BareVItyping.exe (crate ev-uninstall, launcher gọi unins000.exe vì Inno không đổi tên được).
