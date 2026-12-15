@@ -3,7 +3,7 @@
 ## Mục tiêu
 - Một file `EVtyping-Setup-<version>.exe` cài/gỡ như ứng dụng thật: có trong Settings > Apps (Add/Remove
   Programs), gỡ được từ đó, nâng cấp đè bản cũ không cần khởi động lại máy.
-- Viết lại `README.md` như README của một ứng dụng phát hành (tiếng Anh, theo quy ước repo), bỏ thông tin
+- Viết lại `README.md` như README của một ứng dụng phát hành (tiếng Việt, theo yêu cầu Đại Ca), bỏ thông tin
   phát triển cũ (giai đoạn, link tài liệu thiết kế, lệnh dev rải rác).
 - Kiểm thử bộ cài trên máy Đại Ca: cài mới, gõ, nâng cấp khi DLL đang bị app giữ, gỡ, cài lại.
 
@@ -72,8 +72,8 @@ phiên bản để không phải khởi động lại, ACL, thêm bàn phím), d
 - `.plan/PLAN.md`: dòng "Cài đặt" trong Kiến trúc, mục lệnh, nhật ký quyết định, dòng task.
 
 ## Các bước (BUILD)
-- [ ] 1. Bump version `1.0.0`; `cargo build --release -p ev-tsf` vẫn qua.
-- [ ] 2. `installer/evtyping.iss`:
+- [x] 1. Bump version `1.0.0`; `cargo build --release -p ev-tsf` vẫn qua.
+- [x] 2. `installer/evtyping.iss`:
   - `#define AppVersion`/`BuildStamp` nhận từ `ISCC /D...` (mặc định đọc được khi chạy tay).
   - `[Setup]`: AppName `EV-typing`, AppPublisher `EV-typing`, AppId `{{6888E801-FC12-41E0-B50E-0EE5EA13FF25}` (giữ cố định mãi), `DefaultDirName={autopf}\EVtyping`,
     `DisableDirPage=yes`, `UninstallDisplayName=EV-typing`, `OutputDir=..\dist`,
@@ -91,22 +91,22 @@ phiên bản để không phải khởi động lại, ACL, thêm bàn phím), d
       dưới `{app}`; `usPostUninstall`: xoá thư mục cũ còn sót (delay nếu bị giữ), hỏi xoá cấu hình
       (`UninstallSilent` → giữ).
   - Kiểm tra cú pháp với bản Inno đã cài (`ISCC` báo lỗi rõ); nếu tên hàm khác ở Inno 7 thì theo tài liệu bản đó.
-- [ ] 3. `installer/keyboard.ps1`: append vào danh sách hiện có (không làm mất ngôn ngữ/bàn phím khác),
+- [x] 3. `installer/keyboard.ps1`: append vào danh sách hiện có (không làm mất ngôn ngữ/bàn phím khác),
   `Set-WinUserLanguageList -Force`. Chạy thử `-Add Vni` rồi `-Remove` trên máy, xem lại danh sách.
-- [ ] 4. `tools/build-installer.ps1`: tìm `ISCC.exe` (PATH, `${env:ProgramFiles(x86)}\Inno Setup 7`, `$env:ProgramFiles\Inno Setup 7`,
+- [x] 4. `tools/build-installer.ps1`: tìm `ISCC.exe` (PATH, `${env:ProgramFiles(x86)}\Inno Setup 7`, `$env:ProgramFiles\Inno Setup 7`,
   `$env:LOCALAPPDATA\Programs\Inno Setup 7`); không thấy thì in lệnh winget và thoát mã 1;
   `cargo build --release -p ev-tsf`; đọc version từ `Cargo.toml`; stamp = `Get-Date -Format yyyyMMddHHmmss`;
   `ISCC /DAppVersion=.. /DBuildStamp=.. installer\evtyping.iss`; in đường dẫn file ra. Không cần admin.
   `tools/verify-install.ps1`: in PASS/FAIL cho từng mục (xem Kế hoạch kiểm thử, mục V1–V7), thoát mã ≠ 0 nếu có FAIL.
   Thêm `/dist` vào `.gitignore`. Xoá 2 script cũ.
-- [ ] 5. README mới (tiếng Anh), các mục: tên + một câu mô tả; Features; Requirements (Windows 10/11 x64);
+- [x] 5. README mới (tiếng Việt), các mục: tên + một câu mô tả; Features; Requirements (Windows 10/11 x64);
   Install (chạy setup, SmartScreen "More info > Run anyway", ô tick bàn phím, Win+Space); Typing (bảng VNI
   1–9, 0; bảng Telex hiện có; dấu kiểu mới, gõ lặp để hủy, từ không phải tiếng Việt giữ nguyên);
   Per-app Vietnamese/English (Alt+Z, mặc định English, `C:\ProgramData\EVtyping\config.toml`, đổi phím);
   Uninstall (Settings > Apps > EV-typing); Troubleshooting (bàn phím không hiện → đăng xuất/đăng nhập; app
   cần mở lại sau khi nâng cấp; app Win32 cũ không hỗ trợ); Building from source (cargo test, build-installer,
   ev-typetest, cấu trúc crate ngắn gọn); License MIT. Bỏ: link tài liệu thiết kế, "giai đoạn", ghi chú dev.
-- [ ] 6. Cập nhật `.plan/PLAN.md` (Kiến trúc: cài bằng bộ cài Inno; lệnh build-installer; nhật ký quyết định).
+- [x] 6. Cập nhật `.plan/PLAN.md` (Kiến trúc: cài bằng bộ cài Inno; lệnh build-installer; nhật ký quyết định).
 - [ ] 7. `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test`;
   build bộ cài.
 - [ ] 8. Chạy kiểm thử T1–T6 trên máy Đại Ca (cần Đại Ca bấm UAC), ghi kết quả vào Status.
@@ -165,6 +165,5 @@ Chế độ A (theo quy trình dự án): thread BUILD dùng Sonnet, làm tuần
 máy thật, không chia nhóm song song được.
 
 ## Status
-- Giai đoạn: PLAN xong, chờ Đại Ca duyệt.
-- Bước hiện tại: chưa bắt đầu BUILD.
-- Việc tiếp: BUILD bước 1.
+- Đại Ca duyệt 2026-12-15, yêu cầu README giữ tiếng Việt và làm luôn trong thread PLAN.
+- Bước 1–6 đã viết (cloud); việc tiếp: bước 7–8 trên máy (cài Inno, build, kiểm thử).

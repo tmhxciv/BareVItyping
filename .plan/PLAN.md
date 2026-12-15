@@ -8,17 +8,19 @@
 - Cargo workspace: `ev-engine` (thuần Rust, VNI/Telex, kiểm tra chính tả), `ev-config` (đọc/ghi config.toml),
   `ev-tsf` (DLL COM TSF, composition qua edit session), `ev-typetest` (gõ thử tự động trong app thật).
 - Cấu hình: `C:\ProgramData\EVtyping\config.toml` (dùng chung cho app Store/sandbox).
-- Cài đặt: `tools\install.ps1 -SkipBuild` (cần Administrator), gỡ: `tools\uninstall.ps1`.
+- Cài đặt: bộ cài Inno Setup 6.7+ (winget chỉ có 6.7.3) (`installer/evtyping.iss`) → `dist\EVtyping-Setup-<ver>.exe`; DLL mỗi bản một thư mục
+  `C:\Program Files\EVtyping\<ver>-<stamp>`; gỡ trong Settings > Apps. AppId `{6888E801-FC12-41E0-B50E-0EE5EA13FF25}`.
 - Tài liệu thiết kế: https://claude.ai/artifact/4PvQvZLjNQ8mLfDKzK51UY
 
 ## Công cụ và lệnh
 - Rust stable (MSVC trên máy Đại Ca), edition theo workspace.
 - Test: `cargo test` · Lint: `cargo clippy --workspace --all-targets -- -D warnings` · Format: `cargo fmt --all -- --check`
 - Build DLL: `cargo build --release -p ev-tsf`
+- Bộ cài: `tools\build-installer.ps1`; kiểm tra bản đã cài: `tools\verify-install.ps1 [-ExpectRemoved]`.
 - Gõ thử: `cargo run -p ev-engine --example thu -- telex`; trong app thật: `cargo run -p ev-typetest -- --window "Notepad"`
 
 ## Quy ước
-- Mọi thứ trong repo bằng tiếng Anh (tên, comment mới, commit). File trong `.plan/` bằng tiếng Việt.
+- Mọi thứ trong repo bằng tiếng Anh (tên, comment mới, commit). File trong `.plan/` và `README.md` bằng tiếng Việt.
   Comment tiếng Việt cũ giữ nguyên, không dịch.
 - Nhánh: `task/<slug>`. Git chỉ ở máy Đại Ca (D:\codeproject\EVtyping), không có GitHub, không push.
 - `.plan/` được commit vào git.
@@ -28,13 +30,15 @@
 - 2026-12-11: Dấu kiểu mới (hoà, thuỷ) mặc định. Không gõ tắt.
 - 2026-12-11: Bật/tắt theo từng app bằng Alt+Z, nhớ trong config.toml; app chưa có trong danh sách mặc định tiếng Anh.
 - 2026-12-15: Thêm Telex dưới dạng bộ gõ thứ hai: "EV-typing VNI" và "EV-typing Telex" (hai TSF profile, một DLL); Đại Ca add bộ nào dùng bộ đó.
+- 2026-12-15: Bộ cài bằng Inno Setup (6.7.3 từ winget; đơn giản, nâng cấp không cần khởi động lại); bỏ install.ps1/uninstall.ps1. Version 1.0.0.
+- 2026-12-15: README viết như app phát hành, giữ tiếng Việt (Đại Ca yêu cầu).
 
 ## Giai đoạn / task
 - Giai đoạn 1: engine VNI + test (xong, 337a38c)
 - Giai đoạn 2: DLL TSF (xong, fe3d41e)
 - Giai đoạn 3: per-app Alt+Z, sửa Firefox/Excel/Zed, ev-typetest (xong, 3170f85)
 - Task telex: thêm Telex và chọn VNI/Telex (xong, review PASS r1, Đại Ca gõ thử OK, merge vào main) → [task-telex.md](task-telex.md)
-- Task installer: bộ cài Inno Setup + README chính thức (đang lập kế hoạch, chờ duyệt) → [task-installer.md](task-installer.md)
+- Task installer: bộ cài Inno Setup + README chính thức (đang làm: Đại Ca duyệt kế hoạch, làm luôn trong một thread) → [task-installer.md](task-installer.md)
 
 ## Câu hỏi còn mở
 - (không)

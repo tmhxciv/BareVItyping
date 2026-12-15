@@ -27,6 +27,21 @@ fn clsid_key() -> String {
     format!("SOFTWARE\\Classes\\CLSID\\{{{:?}}}", CLSID_TEXT_SERVICE)
 }
 
+fn tip_key() -> String {
+    format!(
+        "SOFTWARE\\Microsoft\\CTF\\TIP\\{{{:?}}}",
+        CLSID_TEXT_SERVICE
+    )
+}
+
+fn delete_tree(path: String) -> Result<()> {
+    let err = unsafe { RegDeleteTreeW(HKEY_LOCAL_MACHINE, &HSTRING::from(path)) };
+    if err != ERROR_SUCCESS && err != ERROR_FILE_NOT_FOUND {
+        return err.ok();
+    }
+    Ok(())
+}
+
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().collect()
 }
@@ -121,10 +136,8 @@ pub fn unregister() -> Result<()> {
                     profiles.UnregisterProfile(&CLSID_TEXT_SERVICE, LANGID_VIETNAMESE, &guid, 0);
             }
         }
-        let err = RegDeleteTreeW(HKEY_LOCAL_MACHINE, &HSTRING::from(clsid_key()));
-        if err != ERROR_SUCCESS && err != ERROR_FILE_NOT_FOUND {
-            return err.ok();
-        }
     }
-    Ok(())
+    // TSF leaves the emptied TIP key behind; remove it so nothing of ours stays registered.
+    delete_tree(tip_key())?;
+    delete_tree(clsid_key())
 }
