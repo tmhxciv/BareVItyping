@@ -27,7 +27,7 @@
 - 2026-12-11: Rust + TSF (tương thích app tốt hơn hook). VNI là kiểu gõ chính.
 - 2026-12-11: Dấu kiểu mới (hoà, thuỷ) mặc định. Không gõ tắt.
 - 2026-12-11: Bật/tắt theo từng app bằng Alt+Z, nhớ trong config.toml; app chưa có trong danh sách mặc định tiếng Anh.
-- 2026-12-15: Thêm Telex; VNI vẫn mặc định; chọn kiểu gõ trong config.toml (xem task-telex).
+- 2026-12-15: Thêm Telex dưới dạng bộ gõ thứ hai: "EV-typing VNI" và "EV-typing Telex" (hai TSF profile, một DLL); Đại Ca add bộ nào dùng bộ đó.
 
 ## Giai đoạn / task
 - Giai đoạn 1: engine VNI + test (xong, 337a38c)
