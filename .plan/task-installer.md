@@ -174,3 +174,4 @@ máy thật, không chia nhóm song song được.
 - 2026-12-15 BUILD xong, commit 5dbb514: T1, T3, T6, cài lại đều PASS (T2 gõ: Đại Ca xác nhận). Đã sửa thêm: DllUnregisterServer xoá key CTF\TIP\{CLSID}.
 - Đại Ca yêu cầu thêm: giữ install.ps1/uninstall.ps1 làm dự phòng (uninstall.ps1 gọi unins000 nếu có); đổi tên file thành
   BareVItyping-Setup-<ver>.exe và uninstall-BareVItyping.exe (crate ev-uninstall, launcher gọi unins000.exe vì Inno không đổi tên được).
+- 26bfbf7: đổi tên + script dự phòng, kiểm thử lại PASS. Review r1 PASS → merge vào main.

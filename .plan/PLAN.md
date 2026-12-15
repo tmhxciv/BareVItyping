@@ -39,7 +39,7 @@
 - Giai đoạn 2: DLL TSF (xong, fe3d41e)
 - Giai đoạn 3: per-app Alt+Z, sửa Firefox/Excel/Zed, ev-typetest (xong, 3170f85)
 - Task telex: thêm Telex và chọn VNI/Telex (xong, review PASS r1, Đại Ca gõ thử OK, merge vào main) → [task-telex.md](task-telex.md)
-- Task installer: bộ cài Inno Setup + README chính thức (đang làm: Đại Ca duyệt kế hoạch, làm luôn trong một thread) → [task-installer.md](task-installer.md)
+- Task installer: bộ cài Inno Setup + README chính thức (xong, review PASS r1, merge vào main) → [task-installer.md](task-installer.md)
 
 ## Câu hỏi còn mở
 - (không)
