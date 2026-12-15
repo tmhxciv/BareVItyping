@@ -119,18 +119,18 @@ dependencies = [
 
 [[package]]
 name = "ev-config"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "ev-engine"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "ev-tsf"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ev-config",
  "ev-engine",
@@ -140,7 +140,14 @@ dependencies = [
 
 [[package]]
 name = "ev-typetest"
-version = "0.1.0"
+version = "1.0.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
+name = "ev-uninstall"
+version = "1.0.0"
 dependencies = [
  "windows",
 ]
