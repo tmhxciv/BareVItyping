@@ -20,3 +20,42 @@ user	user
 xin chaof	xin chào
 banj	bạn
 khoong	không
+# Fixed in task telex
+class	class
+classs	classs
+ww	w
+www	ww
+Ww	W
+nguwoif	người
+muaw	mưa
+chuaw	chưa
+thuowr	thuở
+huow	huơ
+wf	ừ
+uw	ư
+ow	ơ
+quoocs	quốc
+giuwax	giữa
+gif	gì
+DDuwowngf	Đường
+VIEEJT NAM	VIỆT NAM
+nuwowcs	nước
+luaatj	luật
+thuongw	thương
+ddoongf	đồng
+khuyeen	khuyên
+nguyeenx	nguyễn
+cuar	của
+tuyeetj	tuyệt
+qusa	quá
+rawngf	rằng
+hoawcj	hoặc
+text	text
+next	next
+hello	hello
+google	google
+pass	pas
+tieengs<	tiến
+tieengs~	tieengs
+thuowng	thương
+nguwowif	người

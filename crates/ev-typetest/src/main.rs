@@ -3,13 +3,14 @@
 //! Gửi phím ảo (giống bàn phím thật, đi qua TSF) vào cửa sổ có tiêu đề chứa chuỗi cho trước,
 //! rồi Ctrl+A, Ctrl+C và đọc lại clipboard để so với kết quả mong đợi.
 //!
-//! ev-typetest --window "Notepad" [--file cases.txt] [--delay 20] [--no-clear] [--excel]
+//! ev-typetest --window "Notepad" [--file cases.txt] [--delay 20] [--no-clear] [--excel] [--telex]
 //!
+//! --telex: test the "EV-typing Telex" keyboard (probe "as", Telex default cases) instead of VNI.
 //! --excel: gõ vào ô đang chọn, Enter, quay lên ô đó rồi Ctrl+C (Excel không có Ctrl+A trong ô).
 //!
 //! File ca thử cùng định dạng với crates/ev-engine/tests/data/*.txt (phím<TAB>kết quả,
 //! "<" là Backspace, "~" là Esc). Mặc định dùng một bộ ca ngắn có sẵn.
-//! Trước khi chạy, bộ gõ kiểm tra EV-typing đang bật trong cửa sổ (gõ "a1" phải ra "á");
+//! Trước khi chạy, bộ gõ kiểm tra EV-typing đang bật trong cửa sổ (gõ "a1", hoặc "as" với --telex, phải ra "á");
 //! nếu chưa, nó bấm Win+Space tối đa 4 lần để chuyển.
 
 #[cfg(not(windows))]
@@ -43,12 +44,15 @@ mod win {
 
     const DEFAULT_CASES: &str = "tie6ng1\ttiếng\nVie65t Nam\tViệt Nam\nhoa2\thoà\nthuy3\tthuỷ\nngu7o7i2\tngười\nnguoi72\tngười\nd9a6u2\tđầu\nmo65t hai ba\tmột hai ba\nh264 v2\th264 v2\na11\ta1\ntoa1n<\ttoá\nWindows\tWindows\nxin chao2 ca1c ba5n.\txin chào các bạn.\n";
 
+    const DEFAULT_TELEX_CASES: &str = "tieengs\ttiếng\nVieejt Nam\tViệt Nam\nhoaf\thoà\nthuyr\tthuỷ\nnguwowif\tngười\nnguwoif\tngười\nddaauf\tđầu\nmootj hai ba\tmột hai ba\nmuaw\tmưa\nthuowr\tthuở\nww\tw\nclass\tclass\ntoasn<\ttoá\nWindows\tWindows\nxin chaof casc banj.\txin chào các bạn.\n";
+
     struct Opts {
         window: String,
         file: Option<String>,
         delay: u64,
         clear: bool,
         excel: bool,
+        telex: bool,
     }
 
     fn parse_args() -> Opts {
@@ -58,6 +62,7 @@ mod win {
             delay: 20,
             clear: true,
             excel: false,
+            telex: false,
         };
         let mut args = std::env::args().skip(1);
         while let Some(a) = args.next() {
@@ -67,6 +72,7 @@ mod win {
                 "--delay" => o.delay = args.next().and_then(|d| d.parse().ok()).unwrap_or(20),
                 "--no-clear" => o.clear = false,
                 "--excel" => o.excel = true,
+                "--telex" => o.telex = true,
                 _ => {
                     eprintln!("Tham số lạ: {a}");
                     std::process::exit(2);
@@ -249,9 +255,18 @@ mod win {
         sleep(Duration::from_millis(400));
     }
 
+    /// Keys that give "á" only with the keyboard under test ("a1" in VNI, "as" in Telex).
+    fn probe(o: &Opts) -> &'static str {
+        if o.telex {
+            "as"
+        } else {
+            "a1"
+        }
+    }
+
     fn ensure_ev_typing(o: &Opts) -> bool {
         for attempt in 0..5 {
-            if run_case("a1", o).as_deref() == Some("á") {
+            if run_case(probe(o), o).as_deref() == Some("á") {
                 if o.clear {
                     run_case("", o);
                 }
@@ -275,11 +290,20 @@ mod win {
         };
         focus(hwnd);
         if !ensure_ev_typing(&o) {
-            eprintln!("Không bật được EV-typing trong cửa sổ này (gõ \"a1\" không ra \"á\").");
+            let name = if o.telex {
+                "EV-typing Telex"
+            } else {
+                "EV-typing VNI"
+            };
+            eprintln!(
+                "Could not switch this window to {name} (typing {:?} did not give \"á\").",
+                probe(&o)
+            );
             std::process::exit(3);
         }
         let data = match &o.file {
             Some(f) => std::fs::read_to_string(f).expect("không đọc được file ca thử"),
+            None if o.telex => DEFAULT_TELEX_CASES.to_string(),
             None => DEFAULT_CASES.to_string(),
         };
         let (mut pass, mut fail) = (0, 0);

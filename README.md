@@ -42,8 +42,23 @@ cargo build --release -p ev-tsf
 powershell -ExecutionPolicy Bypass -File tools\install.ps1 -SkipBuild
 ```
 
-Sau đó vào Settings > Time & language > Language & region > Tiếng Việt > Language options > Add a keyboard > EV-typing,
+Sau đó vào Settings > Time & language > Language & region > Tiếng Việt > Language options > Add a keyboard > EV-typing VNI hoặc EV-typing Telex,
 rồi đổi bàn phím bằng Win+Space. Gỡ: `tools\uninstall.ps1` (cũng cần quyền Administrator).
+
+## Input methods: VNI and Telex
+
+The DLL registers two keyboards under Vietnamese: **EV-typing VNI** and **EV-typing Telex**.
+Add the one you use (or both) in Settings and switch with Win+Space; a half-typed word is committed
+when you switch. Alt+Z and the per-app list are shared by both, and the Alt+Z notice shows the method.
+
+| Telex | Result | Telex | Result |
+| --- | --- | --- | --- |
+| `s` `f` `r` `x` `j` | sắc, huyền, hỏi, ngã, nặng | `z` | remove tone |
+| `aa` `ee` `oo` | â ê ô | `dd` | đ |
+| `aw` `ow` `uw` | ă ơ ư | `w` (alone) | ư |
+| `uow` / `uwow` | ươ | typed twice (`ss`, `ww`) | undo, e.g. `ww` → w |
+
+Example: `nguwowif` or `nguwoif` → người, `muaw` → mưa, `thuowr` → thuở.
 
 ## Bật/tắt tiếng Việt theo từng ứng dụng
 
