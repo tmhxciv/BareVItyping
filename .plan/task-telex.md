@@ -77,7 +77,7 @@ Nhánh: `task/telex` · Base commit: 3170f85 · Chế độ: A (BUILD Sonnet →
    Test: build như trên; `cargo clippy -p ev-tsf`.
 9. [x] `ev-typetest`: như mục file. Build: `cargo build -p ev-typetest`.
 10. [x] README + `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test`.
-11. [ ] Cài lên máy và gõ thử (Đại Ca làm, xem dưới). Ghi kết quả vào Status.
+11. [x] Cài lên máy và gõ thử (Đại Ca làm, xem dưới). Ghi kết quả vào Status.
 
 ## Lệnh kiểm tra
 - `cargo test` · `cargo fmt --all -- --check` · `cargo clippy --workspace --all-targets -- -D warnings`
@@ -125,6 +125,5 @@ Nhánh: `task/telex` · Base commit: 3170f85 · Chế độ: A (BUILD Sonnet →
 - `cargo check/clippy --target x86_64-pc-windows-msvc` chạy được trong cloud (đã kiểm tra `ev-tsf`, `ev-typetest`).
 
 ## Status
-- Phase: REVIEW r1 xong, verdict PASS ([review-telex-r1.md](review-telex-r1.md)); sửa nhỏ `norm()` trong test.
-- Lần kiểm tra cuối: `cargo test` (proptest 20000 ca), fmt, clippy `-D warnings` sạch; build release trên máy Đại Ca.
-- Bước tiếp theo: bước 11 (Đại Ca cài và gõ thử), rồi merge `task/telex` vào `main` khi Đại Ca đồng ý.
+- Xong (2026-12-15). Review r1 PASS ([review-telex-r1.md](review-telex-r1.md)). Đại Ca cài và gõ thử Notepad OK.
+- `task/telex` merge vào `main` trên máy (không push).
